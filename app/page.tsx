@@ -2,6 +2,8 @@
 
 import { FormEvent, useMemo, useState } from "react";
 
+type Filter = "all" | "active" | "completed";
+
 type Task = {
   id: string;
   title: string;
@@ -27,12 +29,30 @@ const initialTasks: Task[] = [
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [title, setTitle] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
 
   const completedCount = useMemo(
     () => tasks.filter((task) => task.completed).length,
     [tasks],
   );
   const activeCount = tasks.length - completedCount;
+  const visibleTasks = useMemo(() => {
+    if (filter === "active") {
+      return tasks.filter((task) => !task.completed);
+    }
+
+    if (filter === "completed") {
+      return tasks.filter((task) => task.completed);
+    }
+
+    return tasks;
+  }, [filter, tasks]);
+
+  const filters: Array<{ label: string; value: Filter; count: number }> = [
+    { label: "All", value: "all", count: tasks.length },
+    { label: "Active", value: "active", count: activeCount },
+    { label: "Completed", value: "completed", count: completedCount },
+  ];
 
   function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -112,6 +132,37 @@ export default function Home() {
           </p>
         </div>
 
+        <div className="border-b border-slate-200 px-4 py-3 sm:px-5">
+          <div
+            aria-label="Task filters"
+            className="grid grid-cols-3 rounded-md bg-slate-100 p-1"
+            role="group"
+          >
+            {filters.map((taskFilter) => {
+              const isSelected = taskFilter.value === filter;
+
+              return (
+                <button
+                  aria-pressed={isSelected}
+                  className={`min-h-10 rounded px-2 text-sm font-semibold transition ${
+                    isSelected
+                      ? "bg-white text-blue-700 shadow-sm"
+                      : "text-slate-600 hover:text-slate-950"
+                  }`}
+                  key={taskFilter.value}
+                  onClick={() => setFilter(taskFilter.value)}
+                  type="button"
+                >
+                  {taskFilter.label}{" "}
+                  <span className="font-medium text-slate-400">
+                    {taskFilter.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {tasks.length === 0 ? (
           <div className="px-4 py-12 text-center sm:px-5">
             <p className="text-base font-medium text-slate-700">
@@ -121,9 +172,18 @@ export default function Home() {
               Add a task above to start tracking work.
             </p>
           </div>
+        ) : visibleTasks.length === 0 ? (
+          <div className="px-4 py-12 text-center sm:px-5">
+            <p className="text-base font-medium text-slate-700">
+              No {filter} tasks.
+            </p>
+            <p className="mt-2 text-sm text-slate-500">
+              Change filters or add a new task.
+            </p>
+          </div>
         ) : (
           <ul className="divide-y divide-slate-200">
-            {tasks.map((task) => (
+            {visibleTasks.map((task) => (
               <li
                 key={task.id}
                 className="flex items-center gap-3 px-4 py-4 sm:px-5"
